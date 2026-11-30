@@ -17,20 +17,6 @@
                 </div>
             </div>
 
-            <!-- Messages Flash -->
-            @if(session('success'))
-                <div class="p-4 bg-emerald-50 border-l-4 border-emerald-500 text-emerald-700 text-sm rounded-r-xl flex items-center gap-2">
-                    <i class="fa-solid fa-circle-check text-emerald-500"></i>
-                    <span>{{ session('success') }}</span>
-                </div>
-            @endif
-            @if(session('error'))
-                <div class="p-4 bg-red-50 border-l-4 border-red-500 text-red-700 text-sm rounded-r-xl flex items-center gap-2">
-                    <i class="fa-solid fa-circle-exclamation text-red-500"></i>
-                    <span>{{ session('error') }}</span>
-                </div>
-            @endif
-
             <!-- Grille des Matchs Ouverts -->
             <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                 @forelse($matches as $match)
@@ -49,7 +35,7 @@
                                 </span>
                                 <span class="text-xs font-semibold px-2.5 py-1 rounded-full flex items-center gap-1
                                     {{ $match->level === 'beginner' ? 'bg-blue-50 text-blue-700' : ($match->level === 'intermediate' ? 'bg-amber-50 text-amber-700' : 'bg-purple-50 text-purple-700') }}">
-                                    <i class="fa-solid fa-gauge-high"></i> Niveau : {{ ucfirst($match->level) }}
+                                    <i class="fa-solid fa-gauge-high"></i> Niveau : {{ ['beginner' => 'Débutant', 'intermediate' => 'Intermédiaire', 'advanced' => 'Confirmé', 'all' => 'Tous niveaux'][$match->level] ?? $match->level }}
                                 </span>
                             </div>
 
@@ -106,7 +92,7 @@
                                 <span class="block text-center text-xs font-bold text-gray-400 py-2 bg-gray-50 rounded-xl flex items-center justify-center gap-1.5">
                                     <i class="fa-solid fa-crown text-amber-500"></i> Vous êtes l'organisateur
                                 </span>
-                            @elseif($isParticipant)
+                            @elseif($isParticipant && Gate::allows('leave', $match))
                                 <form method="POST" action="{{ route('client.matches.leave', $match) }}">
                                     @csrf
                                     <button type="submit" class="w-full py-2 bg-red-50 hover:bg-red-100 text-red-600 text-xs font-bold rounded-xl transition flex items-center justify-center gap-1.5">
@@ -117,13 +103,17 @@
                                 <button disabled class="w-full py-2 bg-gray-100 text-gray-400 text-xs font-bold rounded-xl cursor-not-allowed flex items-center justify-center gap-1.5">
                                     <i class="fa-solid fa-ban"></i> Match Complet
                                 </button>
-                            @else
+                            @elsecan('join', $match)
                                 <form method="POST" action="{{ route('client.matches.join', $match) }}">
                                     @csrf
                                     <button type="submit" class="w-full py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-xl shadow transition flex items-center justify-center gap-1.5">
                                         <i class="fa-solid fa-user-plus"></i> Rejoindre la partie
                                     </button>
                                 </form>
+                            @elseguest
+                                <a href="{{ route('login') }}" class="w-full py-2 bg-gray-900 hover:bg-black text-white text-xs font-bold rounded-xl shadow transition flex items-center justify-center gap-1.5">
+                                    <i class="fa-solid fa-arrow-right-to-bracket"></i> Connexion pour rejoindre
+                                </a>
                             @endif
                         </div>
                     </div>

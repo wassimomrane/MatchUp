@@ -2,25 +2,32 @@
 
 namespace App\Models;
 
+use App\Policies\ComplexPolicy;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\UsePolicy;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
+#[Fillable([
+    'manager_id',
+    'name',
+    'address',
+    'city',
+    'phone',
+    'description',
+    'image',
+    'is_approved',
+])]
+#[UsePolicy(ComplexPolicy::class)]
 class Complex extends Model
 {
-    protected $fillable = [
-        'manager_id',
-        'name',
-        'address',
-        'city',
-        'phone',
-        'description',
-        'is_approved',
-    ];
-
-    protected $casts = [
-        'is_approved' => 'boolean',
-    ];
+    protected function casts(): array
+    {
+        return [
+            'is_approved' => 'boolean',
+        ];
+    }
 
     public function manager(): BelongsTo
     {

@@ -2,8 +2,8 @@
     <div class="py-10 bg-gray-50 min-h-screen">
         <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
             
-            <a href="{{ route('home') }}" class="text-sm font-semibold text-indigo-600 hover:text-indigo-800 flex items-center gap-1">
-                ← Retour au catalogue
+            <a href="{{ route('complexes.show', $field->complex) }}" class="text-sm font-semibold text-indigo-600 hover:text-indigo-800 inline-flex items-center gap-1.5">
+                <i class="fa-solid fa-arrow-left"></i> Retour au complexe
             </a>
 
             <!-- En-tête Terrain -->
@@ -22,15 +22,10 @@
                 </div>
             </div>
 
-            <!-- Messages Flash -->
-            @if(session('error'))
-                <div class="p-4 bg-red-50 border-l-4 border-red-500 text-red-700 text-sm rounded-r-xl">
-                    {{ session('error') }}
-                </div>
-            @endif
+            <!-- Erreurs de validation de la réservation -->
             @if($errors->any())
                 <div class="p-4 bg-red-50 border-l-4 border-red-500 text-red-700 text-sm rounded-r-xl">
-                    {{ $errors->first() }}
+                    <i class="fa-solid fa-circle-exclamation me-1"></i> {{ $errors->first() }}
                 </div>
             @endif
 
@@ -86,7 +81,7 @@
                                             Indisponible
                                         </button>
                                     @else
-                                        @auth
+                                        @if(Auth::user()?->isClient())
                                             <form method="POST" action="{{ route('client.bookings.store') }}">
                                                 @csrf
                                                 <input type="hidden" name="field_id" value="{{ $field->id }}">
@@ -104,11 +99,15 @@
                                                     Réserver ce créneau
                                                 </button>
                                             </form>
-                                        @else
+                                        @elseguest
                                             <a href="{{ route('login') }}" class="block text-center w-full py-2 bg-gray-900 hover:bg-black text-white text-xs font-bold rounded-xl shadow transition">
                                                 Connexion pour réserver
                                             </a>
-                                        @endauth
+                                        @else
+                                            <span class="block text-center w-full py-2 bg-gray-100 text-gray-500 text-xs font-semibold rounded-xl">
+                                                Réservation réservée aux comptes joueurs
+                                            </span>
+                                        @endif
                                     @endif
                                 </div>
                             </div>

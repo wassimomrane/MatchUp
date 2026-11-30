@@ -27,6 +27,15 @@
                 </header>
             @endisset
 
+            <!-- Notifications flash (success / error / warning) -->
+            @if (session()->hasAny(['success', 'error', 'warning']))
+                <div class="bg-gray-50">
+                    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 space-y-3">
+                        <x-alert />
+                    </div>
+                </div>
+            @endif
+
             <!-- Page Content -->
             <main>
                 {{ $slot }}

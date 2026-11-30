@@ -2,22 +2,25 @@
 
 namespace App\Models;
 
+use App\Policies\OpenMatchPolicy;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\UsePolicy;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
+#[Fillable([
+    'booking_id',
+    'creator_id',
+    'title',
+    'required_players',
+    'current_players',
+    'level',
+    'description',
+])]
+#[UsePolicy(OpenMatchPolicy::class)]
 class OpenMatch extends Model
 {
-    protected $fillable = [
-        'booking_id',
-        'creator_id',
-        'title',
-        'required_players',
-        'current_players',
-        'level',
-        'description',
-    ];
-
     public function booking(): BelongsTo
     {
         return $this->belongsTo(Booking::class);

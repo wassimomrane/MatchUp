@@ -2,14 +2,40 @@
     <div class="py-10 bg-gray-50 min-h-screen">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
             
-            <div class="flex justify-between items-center">
+            <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
                 <div>
-                    <h1 class="text-2xl font-black text-gray-900">{{ $complex->name }}</h1>
-                    <p class="text-sm text-gray-500">Tableau de bord gérant — {{ $complex->city }}</p>
+                    <h1 class="text-2xl font-black text-gray-900">Tableau de bord gérant</h1>
+                    <p class="text-sm text-gray-500">{{ $complexes->count() }} complexe(s) sous votre gestion</p>
                 </div>
-                <span class="px-3 py-1 bg-emerald-100 text-emerald-800 rounded-full text-xs font-bold">
-                    ✓ Complexe Approuvé
-                </span>
+                <a href="{{ route('manager.complexes.create') }}" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold rounded-xl shadow transition inline-flex items-center gap-2">
+                    <i class="fa-solid fa-plus"></i> Nouveau complexe
+                </a>
+            </div>
+
+            <!-- Mes complexes -->
+            <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+                <div class="p-6 border-b border-gray-100 flex items-center justify-between">
+                    <h2 class="text-lg font-bold text-gray-900">Mes complexes</h2>
+                    <a href="{{ route('manager.complexes.index') }}" class="text-xs font-semibold text-indigo-600 hover:underline inline-flex items-center gap-1">
+                        Tout gérer <i class="fa-solid fa-arrow-right text-[10px]"></i>
+                    </a>
+                </div>
+                <ul class="divide-y divide-gray-100">
+                    @forelse($complexes as $complex)
+                        <li class="px-6 py-4 flex items-center justify-between gap-4">
+                            <div>
+                                <a href="{{ route('manager.complexes.show', $complex) }}" class="font-bold text-gray-900 hover:text-indigo-600">{{ $complex->name }}</a>
+                                <span class="block text-xs text-gray-500">{{ $complex->city }} &middot; {{ $complex->fields_count }} terrain(s)</span>
+                            </div>
+                            @include('manager.complexes._status', ['complex' => $complex])
+                        </li>
+                    @empty
+                        <li class="px-6 py-8 text-center text-sm text-gray-500">
+                            Vous n'avez encore aucun complexe.
+                            <a href="{{ route('manager.complexes.create') }}" class="font-semibold text-indigo-600 hover:underline">Créer mon premier complexe</a>
+                        </li>
+                    @endforelse
+                </ul>
             </div>
 
             <!-- Indicateurs Clés (KPIs) -->

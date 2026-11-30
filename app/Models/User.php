@@ -2,30 +2,27 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
-use Illuminate\Foundation\Auth\User as Authenticatable;
-use Illuminate\Notifications\Notifiable;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
-use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Foundation\Auth\User as Authenticatable;
+use Illuminate\Notifications\Notifiable;
 
+#[Fillable([
+    'name',
+    'email',
+    'password',
+    'phone',
+    'role',
+    'is_active',
+])]
+#[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
 {
     use HasFactory, Notifiable;
-
-    protected $fillable = [
-        'name',
-        'email',
-        'password',
-        'phone',
-        'role',
-        'is_active',
-    ];
-
-    protected $hidden = [
-        'password',
-        'remember_token',
-    ];
 
     protected function casts(): array
     {
@@ -36,10 +33,16 @@ class User extends Authenticatable
         ];
     }
 
-    // Un gérant peut posséder un complexe sportif
+    // Premier complexe du gérant (compatibilité avec le tableau de bord historique)
     public function complex(): HasOne
     {
         return $this->hasOne(Complex::class, 'manager_id');
+    }
+
+    // Un gérant peut posséder plusieurs complexes sportifs
+    public function complexes(): HasMany
+    {
+        return $this->hasMany(Complex::class, 'manager_id');
     }
 
     // Un client a plusieurs réservations

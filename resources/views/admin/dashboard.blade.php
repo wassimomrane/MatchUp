@@ -11,14 +11,20 @@
                     <p class="text-xs font-semibold text-gray-500 uppercase">Utilisateurs</p>
                     <p class="text-2xl font-bold text-gray-900 mt-2">{{ $stats['total_users'] }}</p>
                 </div>
-                <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-100">
+                <a href="{{ route('admin.complexes.index') }}" class="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 hover:border-indigo-300 hover:shadow-md transition block">
                     <p class="text-xs font-semibold text-gray-500 uppercase">Complexes</p>
                     <p class="text-2xl font-bold text-gray-900 mt-2">{{ $stats['total_complexes'] }}</p>
-                </div>
-                <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-100">
+                    <span class="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-indigo-600">
+                        Gérer <i class="fa-solid fa-arrow-right text-[10px]"></i>
+                    </span>
+                </a>
+                <a href="{{ route('admin.complexes.index', ['status' => 'pending']) }}" class="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 hover:border-amber-300 hover:shadow-md transition block">
                     <p class="text-xs font-semibold text-gray-500 uppercase">En attente d'approbation</p>
                     <p class="text-2xl font-bold text-amber-600 mt-2">{{ $stats['pending_complexes'] }}</p>
-                </div>
+                    <span class="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-amber-700">
+                        Examiner <i class="fa-solid fa-arrow-right text-[10px]"></i>
+                    </span>
+                </a>
                 <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-100">
                     <p class="text-xs font-semibold text-gray-500 uppercase">Réservations totales</p>
                     <p class="text-2xl font-bold text-indigo-600 mt-2">{{ $stats['total_bookings'] }}</p>

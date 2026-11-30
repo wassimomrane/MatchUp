@@ -48,7 +48,7 @@
                 <div class="hidden space-x-6 sm:-my-px sm:ms-10 sm:flex">
                     <!-- Liens pour les Clients / Visiteurs -->
                     @if(!Auth::check() || Auth::user()->isClient())
-                        <x-nav-link :href="route('client.complexes.index')" :active="request()->routeIs('client.complexes.*')" class="text-gray-300 hover:text-white flex items-center gap-2">
+                        <x-nav-link :href="route('client.complexes.index')" :active="request()->routeIs('client.complexes.*', 'complexes.show', 'fields.show')" class="text-gray-300 hover:text-white flex items-center gap-2">
                             <i class="fa-solid fa-table-tennis-paddle-ball text-emerald-400"></i>
                             <span>Terrains & Complexes</span>
                         </x-nav-link>
@@ -73,6 +73,10 @@
                                 <i class="fa-solid fa-chart-line text-blue-400"></i>
                                 <span>Tableau de Bord Gérant</span>
                             </x-nav-link>
+                            <x-nav-link :href="route('manager.complexes.index')" :active="request()->routeIs('manager.complexes.*', 'manager.fields.*')" class="text-gray-300 hover:text-white flex items-center gap-2">
+                                <i class="fa-solid fa-building text-emerald-400"></i>
+                                <span>Mes Complexes</span>
+                            </x-nav-link>
                         @endif
 
                         <!-- Liens pour les Administrateurs -->
@@ -80,6 +84,10 @@
                             <x-nav-link :href="route('admin.dashboard')" :active="request()->routeIs('admin.dashboard')" class="text-gray-300 hover:text-white flex items-center gap-2">
                                 <i class="fa-solid fa-shield-halved text-purple-400"></i>
                                 <span>Administration</span>
+                            </x-nav-link>
+                            <x-nav-link :href="route('admin.complexes.index')" :active="request()->routeIs('admin.complexes.*')" class="text-gray-300 hover:text-white flex items-center gap-2">
+                                <i class="fa-solid fa-building-circle-check text-amber-400"></i>
+                                <span>Complexes</span>
                             </x-nav-link>
                         @endif
                     @endauth
@@ -153,7 +161,7 @@
     <div :class="{'block': open, 'hidden': ! open}" class="hidden sm:hidden bg-gray-900 border-t border-gray-800">
         <div class="pt-2 pb-3 space-y-1">
             @if(!Auth::check() || Auth::user()->isClient())
-                <x-responsive-nav-link :href="route('client.complexes.index')" :active="request()->routeIs('client.complexes.*')" class="text-gray-300">
+                <x-responsive-nav-link :href="route('client.complexes.index')" :active="request()->routeIs('client.complexes.*', 'complexes.show', 'fields.show')" class="text-gray-300">
                     <i class="fa-solid fa-table-tennis-paddle-ball me-2 text-emerald-400"></i> Terrains & Complexes
                 </x-responsive-nav-link>
 
@@ -173,11 +181,17 @@
                     <x-responsive-nav-link :href="route('manager.dashboard')" :active="request()->routeIs('manager.dashboard')" class="text-gray-300">
                         <i class="fa-solid fa-chart-line me-2 text-blue-400"></i> Tableau de Bord Gérant
                     </x-responsive-nav-link>
+                    <x-responsive-nav-link :href="route('manager.complexes.index')" :active="request()->routeIs('manager.complexes.*', 'manager.fields.*')" class="text-gray-300">
+                        <i class="fa-solid fa-building me-2 text-emerald-400"></i> Mes Complexes
+                    </x-responsive-nav-link>
                 @endif
 
                 @if(Auth::user()->isAdmin())
                     <x-responsive-nav-link :href="route('admin.dashboard')" :active="request()->routeIs('admin.dashboard')" class="text-gray-300">
                         <i class="fa-solid fa-shield-halved me-2 text-purple-400"></i> Administration
+                    </x-responsive-nav-link>
+                    <x-responsive-nav-link :href="route('admin.complexes.index')" :active="request()->routeIs('admin.complexes.*')" class="text-gray-300">
+                        <i class="fa-solid fa-building-circle-check me-2 text-amber-400"></i> Complexes
                     </x-responsive-nav-link>
                 @endif
             @endauth

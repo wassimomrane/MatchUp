@@ -2,27 +2,33 @@
 
 namespace App\Models;
 
+use App\Policies\BookingPolicy;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\UsePolicy;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
+#[Fillable([
+    'user_id',
+    'field_id',
+    'timeslot_id',
+    'booking_date',
+    'total_amount',
+    'status',
+    'payment_type',
+    'payment_status',
+])]
+#[UsePolicy(BookingPolicy::class)]
 class Booking extends Model
 {
-    protected $fillable = [
-        'user_id',
-        'field_id',
-        'timeslot_id',
-        'booking_date',
-        'total_amount',
-        'status',
-        'payment_type',
-        'payment_status',
-    ];
-
-    protected $casts = [
-        'booking_date' => 'date',
-        'total_amount' => 'decimal:2',
-    ];
+    protected function casts(): array
+    {
+        return [
+            'booking_date' => 'date',
+            'total_amount' => 'decimal:2',
+        ];
+    }
 
     public function user(): BelongsTo
     {

@@ -3,20 +3,25 @@
 namespace App\Http\Controllers\Client;
 
 use App\Http\Controllers\Controller;
-use App\Models\OpenMatch;
+use App\Http\Requests\StoreOpenMatchRequest;
 use App\Models\Booking;
+use App\Models\OpenMatch;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
+use Illuminate\Routing\Attributes\Controllers\Authorize;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\View\View;
 
 class OpenMatchController extends Controller
 {
     // Mur des matchs ouverts à la recherche de joueurs
-    public function index()
+    public function index(): View
     {
-        $matches = OpenMatch::with(['booking.field.complex', 'creator', 'participants'])
-            ->whereHas('booking', function ($q) {
-                $q->where('booking_date', '>=', now()->toDateString())
-                  ->where('status', 'confirmed');
+        $matches = OpenMatch::with(['booking.field.complex', 'booking.field.sport', 'booking.timeSlot', 'creator', 'participants'])
+            ->whereHas('booking', function ($query) {
+                $query->whereDate('booking_date', '>=', now()->toDateString())
+                    ->where('status', 'confirmed');
             })
             ->latest()
             ->paginate(8);
@@ -25,73 +30,63 @@ class OpenMatchController extends Controller
     }
 
     // Publier un match ouvert depuis une réservation
-    public function store(Request $request)
+    public function store(StoreOpenMatchRequest $request): RedirectResponse
     {
-        $request->validate([
-            'booking_id' => 'required|exists:bookings,id',
-            'title' => 'required|string|max:150',
-            'required_players' => 'required|integer|min:2|max:20',
-            'level' => 'required|in:beginner,intermediate,advanced,all',
-            'description' => 'nullable|string',
-        ]);
+        $data = $request->validated();
+        $booking = Booking::findOrFail($data['booking_id']);
 
-        $booking = Booking::findOrFail($request->booking_id);
+        Gate::authorize('create', [OpenMatch::class, $booking]);
 
-        if ($booking->user_id !== Auth::id()) {
-            abort(403);
-        }
+        DB::transaction(function () use ($request, $data) {
+            $match = OpenMatch::create([
+                ...$data,
+                'creator_id' => $request->user()->id,
+                'current_players' => 1, // Le créateur
+            ]);
 
-        $match = OpenMatch::create([
-            'booking_id' => $booking->id,
-            'creator_id' => Auth::id(),
-            'title' => $request->title,
-            'required_players' => $request->required_players,
-            'current_players' => 1, // Le créateur
-            'level' => $request->level,
-            'description' => $request->description,
-        ]);
-
-        // Inscrire le créateur dans la table pivot
-        $match->participants()->attach(Auth::id());
+            $match->participants()->attach($request->user()->id);
+        });
 
         return redirect()->route('client.matches.index')
-            ->with('success', 'Votre annonce de match ouvert est en ligne !');
+            ->with('success', 'Votre annonce de match ouvert est en ligne.');
     }
 
     // RÈGLE MÉTIER RG-03 : Rejoindre un match ouvert
-    public function join(OpenMatch $openMatch)
+    #[Authorize('join', 'openMatch')]
+    public function join(Request $request, OpenMatch $openMatch): RedirectResponse
     {
-        $userId = Auth::id();
+        $userId = $request->user()->id;
 
         if ($openMatch->participants()->where('user_id', $userId)->exists()) {
-            return back()->with('error', 'Vous participez déjà à ce match.');
+            return back()->with('warning', 'Vous participez déjà à ce match.');
         }
 
         if ($openMatch->current_players >= $openMatch->required_players) {
-            return back()->with('error', 'Désolé, ce match est complet !');
+            return back()->with('error', 'Désolé, ce match est complet.');
         }
 
-        $openMatch->participants()->attach($userId);
-        $openMatch->increment('current_players');
+        DB::transaction(function () use ($openMatch, $userId) {
+            $openMatch->participants()->attach($userId);
+            $openMatch->increment('current_players');
+        });
 
-        return back()->with('success', 'Vous avez rejoint le match avec succès !');
+        return back()->with('success', 'Vous avez rejoint le match avec succès.');
     }
 
-    // Quitter un match ouvert
-    public function leave(OpenMatch $openMatch)
+    // Quitter un match ouvert (interdit à l'organisateur, cf. OpenMatchPolicy::leave)
+    #[Authorize('leave', 'openMatch')]
+    public function leave(Request $request, OpenMatch $openMatch): RedirectResponse
     {
-        $userId = Auth::id();
+        $userId = $request->user()->id;
 
-        if ($openMatch->creator_id === $userId) {
-            return back()->with('error', 'En tant qu\'organisateur, vous ne pouvez pas quitter le match.');
+        if (! $openMatch->participants()->where('user_id', $userId)->exists()) {
+            return back()->with('warning', "Vous n'êtes pas inscrit à ce match.");
         }
 
-        if (!$openMatch->participants()->where('user_id', $userId)->exists()) {
-            return back()->with('error', 'Vous n\'êtes pas inscrit à ce match.');
-        }
-
-        $openMatch->participants()->detach($userId);
-        $openMatch->decrement('current_players');
+        DB::transaction(function () use ($openMatch, $userId) {
+            $openMatch->participants()->detach($userId);
+            $openMatch->decrement('current_players');
+        });
 
         return back()->with('success', 'Vous avez quitté le match.');
     }
