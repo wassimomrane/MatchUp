@@ -3,79 +3,60 @@
 namespace App\Http\Controllers\Client;
 
 use App\Http\Controllers\Controller;
-use App\Models\Booking;
 use App\Models\Complex;
 use App\Models\Field;
 use App\Models\Sport;
-use Carbon\Carbon;
 use Illuminate\Http\Request;
-use Illuminate\Routing\Attributes\Controllers\Authorize;
-use Illuminate\View\View;
 
 class ComplexController extends Controller
 {
-    // Catalogue des complexes avec filtres
-    public function index(Request $request): View
+    public function index(Request $request)
     {
-        $filters = $request->validate([
-            'city' => ['nullable', 'string', 'max:100'],
-            'sport_id' => ['nullable', 'integer', 'exists:sports,id'],
-        ]);
+        $query = Complex::with(['fields.sport'])
+            ->where('is_approved', true);
 
-        $activeFields = fn ($query) => $query->where('is_active', true)->with('sport');
+        // 1. Filtre recherche texte (nom, ville ou adresse) - insensible à la casse (PostgreSQL ILIKE)
+        $search = trim((string) ($request->input('search') ?? $request->input('city') ?? ''));
+        if ($search !== '') {
+            $query->where(function ($q) use ($search) {
+                $q->where('name', 'ILIKE', "%{$search}%")
+                  ->orWhere('city', 'ILIKE', "%{$search}%")
+                  ->orWhere('address', 'ILIKE', "%{$search}%");
+            });
+        }
 
-        $complexes = Complex::where('is_approved', true)
-            ->with(['fields' => $activeFields])
-            ->when($filters['city'] ?? null, fn ($query, $city) => $query->where('city', 'like', '%'.$city.'%'))
-            ->when($filters['sport_id'] ?? null, fn ($query, $sportId) => $query->whereHas(
-                'fields',
-                fn ($q) => $q->where('sport_id', $sportId)->where('is_active', true)
-            ))
-            ->orderBy('name')
-            ->paginate(6)
-            ->withQueryString();
+        // 2. Filtre par sport (uniquement si un sport valide est sélectionné)
+        $sportId = $request->input('sport') ?: $request->input('sport_id');
+        if (!empty($sportId)) {
+            $query->whereHas('fields', function ($q) use ($sportId) {
+                $q->where('sport_id', $sportId)
+                  ->where('is_active', true);
+            });
+        }
 
+        $complexes = $query->latest()->paginate(9)->withQueryString();
         $sports = Sport::orderBy('name')->get();
 
         return view('client.complexes.index', compact('complexes', 'sports'));
     }
 
-    // Fiche d'un complexe avec ses terrains actifs
-    #[Authorize('view', 'complex')]
-    public function show(Complex $complex): View
+    public function show(Complex $complex)
     {
-        $complex->load(['fields' => fn ($query) => $query->where('is_active', true)->with('sport')->orderBy('name')]);
+        abort_unless($complex->is_approved, 404);
+
+        $complex->load(['fields' => function ($query) {
+            $query->where('is_active', true)->with('sport');
+        }]);
 
         return view('client.complexes.show', compact('complex'));
     }
 
-    // Fiche d'un terrain avec sélection de la date et calcul des créneaux libres
-    #[Authorize('view', 'field')]
-    public function showField(Request $request, Field $field): View
+    public function showField(Field $field)
     {
-        $validated = $request->validate([
-            'date' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:today'],
-        ]);
+        abort_unless($field->is_active && $field->complex?->is_approved, 404);
 
-        $selectedDate = $validated['date'] ?? Carbon::today()->toDateString();
+        $field->load(['complex', 'sport', 'timeSlots']);
 
-        // 1 (Lundi) à 7 (Dimanche) pour correspondre au modèle TimeSlot
-        $dayOfWeek = Carbon::parse($selectedDate)->dayOfWeekIso;
-
-        $field->load(['complex', 'sport']);
-
-        $timeSlots = $field->timeSlots()
-            ->where('day_of_week', $dayOfWeek)
-            ->orderBy('start_time')
-            ->get();
-
-        // Créneaux déjà réservés pour cette date
-        $bookedSlotIds = Booking::where('field_id', $field->id)
-            ->whereDate('booking_date', $selectedDate)
-            ->whereIn('status', ['confirmed', 'pending'])
-            ->pluck('timeslot_id')
-            ->all();
-
-        return view('client.complexes.field_show', compact('field', 'timeSlots', 'selectedDate', 'bookedSlotIds'));
+        return view('client.complexes.field_show', compact('field'));
     }
 }
